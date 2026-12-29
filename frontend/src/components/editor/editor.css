@@ -1,0 +1,62 @@
+.split-editor { display: flex; flex-direction: column; min-width: 0; min-height: 235px; height: 100%; }
+.split-editor-workspace {
+    display: grid; flex: 1; min-height: 0; min-width: 0;
+    grid-template-columns: minmax(0,var(--input-share)) 12px minmax(0,var(--output-share));
+    grid-template-rows: minmax(0,1fr);
+}
+.split-editor.is-stacked { min-height: 482px; }
+.is-stacked .split-editor-workspace {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: repeat(2,minmax(235px,1fr)); gap: 12px;
+}
+.split-editor-operation { margin: 4px 0; font-size: 13px; }
+.split-editor.is-resizing { user-select: none; cursor: col-resize; }
+.split-editor-separator { display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+.split-editor-separator span { width: 3px; height: 42px; background: var(--color-control); border-radius: 2px; }
+.split-editor-separator:hover span, .split-editor-separator:focus span, .is-resizing .split-editor-separator span { background: var(--color-accent); }
+.split-editor-separator:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.editor-pane {
+    display: flex; flex-direction: column; min-width: 0; min-height: 235px;
+    overflow: hidden; background: var(--color-page); border: 1px solid var(--color-border); border-radius: var(--radius);
+}
+.editor-pane:focus-within { border-color: var(--color-focus); }
+.editor-pane-header, .editor-pane-metrics {
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    color: var(--color-text-muted); background: var(--color-surface);
+}
+.editor-pane-header { flex: 0 0 44px; font-size: 12px; border-bottom: 1px solid var(--color-border); }
+.editor-pane-header h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-text); }
+.editor-pane-actions { margin-left: auto; display: flex; gap: 4px; }
+.editor-pane-actions button { width: 30px; height: 30px; flex-basis: 30px; }
+.editor-pane-actions button:disabled { cursor: default; opacity: .4; background: transparent; }
+.editor-pane-metrics {
+    min-height: 28px; padding-block: 4px; flex-wrap: wrap; gap: 2px 12px;
+    font-size: 11px; font-variant-numeric: tabular-nums; border-top: 1px solid var(--color-border);
+}
+.editor-pane-metrics span { white-space: nowrap; }
+.editor-surface { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.editor-surface .cm-editor { height: 100%; font-size: 14px; }
+.editor-surface .cm-scroller { overflow: auto; font: 14px/1.6 Consolas, "SFMono-Regular", monospace; }
+.editor-surface .cm-content { padding: 10px 0; }
+.editor-surface .cm-line { padding: 0 12px; }
+.editor-surface .cm-gutters { color: var(--color-text-muted); background: var(--color-surface); border-right: 1px solid var(--color-border); }
+.editor-surface .cm-lineNumbers .cm-gutterElement { padding: 0 9px; min-width: 36px; }
+.editor-surface .cm-activeLine { background: var(--code-line); }
+.editor-surface .cm-content { caret-color: var(--color-text); }
+.editor-surface .cm-editor .cm-cursor { border-left-color: var(--color-text); }
+.editor-surface .cm-editor .cm-selectionBackground,
+.editor-surface .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: var(--code-selection); }
+.editor-surface .cm-specialChar { color: var(--color-danger); }
+.editor-surface .cm-editor.cm-focused { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.editor-pane-error, .editor-pane-notice { margin: 0; padding: 5px 10px; font-size: 12px; color: var(--color-accent); background: var(--color-accent-soft); }
+.editor-pane-error, .split-editor-operation.is-error { color: var(--color-danger); background: var(--color-error-bg); }
+
+.is-comparing .cm-diff-gutter { min-width: 20px; text-align: center; font-weight: 700; }
+.is-comparing .cm-diff-before { background-color: var(--color-error-bg); }
+.is-comparing .cm-diff-after { background-color: var(--color-accent-soft); }
+.is-comparing .cm-diff-gutter .cm-diff-before { color: var(--color-danger); }
+.is-comparing .cm-diff-gutter .cm-diff-after { color: var(--color-accent); }
+.is-comparing .cm-diff-gutter .cm-diff-modified { box-shadow: inset -2px 0 currentColor; }
+.is-comparing .cm-line:not(.cm-diff-before):not(.cm-diff-after) :is(.cm-highlightSpace, .cm-highlightTab) {
+    background-image: none;
+}

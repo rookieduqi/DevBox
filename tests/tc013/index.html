@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>TC-013</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="app" class="workspace-main"></main>
+  <script type="module">
+    import { createApp } from 'vue'
+    import '../../frontend/src/style.css'
+    import DiffToolView from '../../frontend/src/tools/diff/DiffToolView.vue'
+    createApp(DiffToolView).mount('#app')
+  </script>
+</body>
+</html>

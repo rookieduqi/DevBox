@@ -1,0 +1,175 @@
+.tm-page {
+  container: tm / inline-size;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.tm-page [hidden] { display: none; }
+.tm-clock,
+.tm-converter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tm-clock {
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.tm-caption,
+.tm-live,
+.tm-toolbar,
+.tm-toolbar label,
+.tm-mode,
+.tm-mode button,
+.tm-actions,
+.tm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tm-caption {
+  color: var(--muted);
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.tm-caption svg { color: var(--accent); }
+.tm-caption span { overflow-wrap: anywhere; }
+.tm-live {
+  font: 500 22px/1.45 var(--mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tm-live button { flex: none; }
+.tm-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 22px 0 18px;
+  gap: 12px;
+}
+.tm-toolbar label {
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.tm-toolbar select { width: auto; }
+.tm-mode {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  gap: 3px;
+}
+.tm-mode button {
+  color: var(--muted);
+  justify-content: center;
+  font: inherit;
+  font-weight: 500;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.tm-mode button:hover { color: var(--text); }
+.tm-mode button[aria-pressed="true"] {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--text);
+  box-shadow: 0 1px 2px #00000009;
+}
+.tm-converter {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.tm-fields {
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+}
+.tm-field {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  font-weight: 500;
+}
+.tm-field select,
+.tm-field input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  font-weight: 400;
+}
+.tm-field input { font: 14px/1.4 var(--mono); }
+.tm-field [aria-invalid="true"] { border-color: var(--danger); }
+.tm-pair {
+  display: grid;
+  grid-template-columns: minmax(108px, 2fr) minmax(140px, 3fr);
+  gap: 12px;
+}
+.tm-actions { flex-wrap: wrap; }
+.tm-actions .tm-reset { margin-left: auto; }
+.tm-output {
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  border-radius: 0 7px 7px 0;
+  padding: 18px 22px 22px;
+}
+.tm-head {
+  justify-content: space-between;
+  font-weight: 500;
+}
+.tm-preview {
+  color: var(--muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  margin-top: 22px;
+}
+.tm-preview strong {
+  display: block;
+  font: 500 22px/1.45 var(--mono);
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.tm-preview.tm-error { color: var(--danger); }
+.tm-preview svg { display: inline; vertical-align: middle; margin-right: 6px; }
+.tm-choices {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tm-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+@container tm (max-width: 720px) {
+  .tm-clock { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .tm-live { font-size: 17px; }
+  .tm-converter { grid-template-columns: minmax(0, 1fr); }
+  .tm-fields,
+  .tm-output { padding: 16px; }
+  .tm-output {
+    min-height: 152px;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 7px 7px;
+  }
+  .tm-preview { margin-top: 10px; }
+}
+@container tm (max-width: 470px) {
+  .tm-clock { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 14px; }
+  .tm-mode { width: 100%; }
+  .tm-mode button { flex: 1; font-size: 12px; gap: 4px; padding-inline: 2px; }
+  .tm-mode svg { flex-shrink: 0; }
+  .tm-toolbar { padding: 14px 0; }
+  .tm-preview strong { font-size: 17px; }
+}
+@container tm (max-width: 310px) {
+  .tm-pair { grid-template-columns: minmax(0, 1fr); }
+  .tm-mode { flex-direction: column; }
+  .tm-mode button { width: 100%; }
+}

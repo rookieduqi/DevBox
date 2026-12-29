@@ -1,0 +1,3 @@
+# Keep gofmt and the byte-for-byte catalog check stable on Windows.
+*.go text eol=lf
+/frontend/src/generated/toolCatalog.ts text eol=lf

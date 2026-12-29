@@ -1,0 +1,25 @@
+build/bin
+node_modules
+frontend/dist
+.tools/
+.t001-template/
+.t002-*/
+DevBox-P*-Review.zip
+DevBox-T*-Review.zip
+DevBox-T*-Acceptance.zip
+frontend/package.json.md5
+
+# Local verification artifacts and desktop binaries
+/evidence/
+*.exe
+*.msi
+*.zip
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12

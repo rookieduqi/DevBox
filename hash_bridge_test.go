@@ -11,7 +11,8 @@ func TestHashFacade(t *testing.T) {
 	if app.ExecuteHash(request).Error.Code != "UNAVAILABLE" {
 		t.Fatal("readiness guard")
 	}
-	app.hashReady = true
+	app.startup(t.Context())
+	defer app.shutdown(t.Context())
 	response := app.ExecuteHash(request)
 	if response.Status != "succeeded" || response.Value.Digest != "900150983cd24fb0d6963f7d28e17f72" {
 		t.Fatal("digest bridge")

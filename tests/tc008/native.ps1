@@ -1,8 +1,20 @@
-param([switch]$LockTest,[switch]$LibraryTest)
+param(
+ [switch]$LockTest,
+ [switch]$LibraryTest,
+ [switch]$FullTest,
+ [string]$Executable='build/bin/DevBox.exe',
+ [string]$EvidenceDirectory
+)
 # UI Automation targets only test processes. Never type on the global desktop.
-$ev=(Resolve-Path evidence/20261225-win10-t006/TC-006).Path
 $ErrorActionPreference='Stop'
-$isolation=Join-Path (Resolve-Path '.tools').Path ('t006/native-'+[guid]::NewGuid())
+if ([int]$LockTest.IsPresent+[int]$LibraryTest.IsPresent+[int]$FullTest.IsPresent -gt 1){throw 'Select one test mode'}
+$executablePath=(Resolve-Path -LiteralPath $Executable).Path
+$run='native-'+[guid]::NewGuid()
+if(!$EvidenceDirectory){$EvidenceDirectory="evidence/$run"}
+$ev=(New-Item -ItemType Directory -Path $EvidenceDirectory).FullName
+$isolation=Join-Path (Resolve-Path '.tools').Path $run
+$tools=@('JSON 工具','时间戳转换','Base64 / URL','哈希 / UUID','正则测试','文本差异')
+"DevBox SHA256=$((Get-FileHash -LiteralPath $executablePath).Hash)"
 $prefs=Join-Path $isolation 'prefs'
 $profile=Join-Path $isolation 'profile'
 $config=Join-Path $prefs 'DevBox/config.json'
@@ -68,7 +80,7 @@ function Save-DevWindow([string]$file) {
  }finally{$bitmap.Dispose()}
 }
 function Start-DevWindow {
- $script:proc = Start-Process -FilePath (Resolve-Path build/bin/DevBox.exe).Path -WindowStyle Hidden -PassThru -Environment @{ APPDATA=$prefs; WEBVIEW2_USER_DATA_FOLDER=$profile; TEMP=$isolation; TMP=$isolation }
+ $script:proc = Start-Process -FilePath $executablePath -WindowStyle Hidden -PassThru -Environment @{ APPDATA=$prefs; LOCALAPPDATA=$profile; WEBVIEW2_USER_DATA_FOLDER=$profile; TEMP=$isolation; TMP=$isolation }
  for($i=0; $i -lt 40; $i++){
   Start-Sleep -Milliseconds 200
   $script:hwnd=[DevBoxWin]::OwnWindow($proc.Id)
@@ -92,14 +104,17 @@ function Find-DevControl([string]$name) {
  $condition=[System.Windows.Automation.PropertyCondition]::new($ae::NameProperty,$name)
  return $root.FindFirst($tree,$condition)
 }
-function Invoke-DevControl([string]$name) {
- $control = $root.FindAll($tree,$all) | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.Name -eq $name } | Select-Object -First 1
+function Invoke-DevControl([string]$name,[int]$index=0) {
+ $control = $root.FindAll($tree,$all) | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $_.Current.Name -eq $name } | Select-Object -Index $index
  "Invoke button $name"
  if(!$control){throw "Missing button $name"}
- if ($name -in @('切换导航栏','折叠导航栏','展开导航栏')){
+ if ($name -eq '搜索工具和操作') {
+  $control.SetFocus()
+  if(![DevBoxWin]::PostMessage($hwnd,0x100,13,1)){throw 'Search launch'}
+ } elseif ($name -in @('切换导航栏','折叠导航栏','展开导航栏')){
   $expander=$control.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
   if($name -eq '折叠导航栏'){$expander.Collapse()}else{$expander.Expand()}
- } elseif($name -match '^(收藏|取消收藏)') {
+ } elseif($name -match '^(收藏|取消收藏)' -or $name -in @('UUID v4','MD5','SHA-256')) {
   $control.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
  } else {
   $invoker=$control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
@@ -112,18 +127,105 @@ function Get-DevButtons {
 }
 function Test-DevHome {
  for($i=0; $i -lt 16; $i++){
-  $controls=@(Get-DevButtons)
-  if($controls.Count){break}
+  $controls=@(Get-DevButtons | ForEach-Object { $_.TrimStart('*') })
+  if($controls -contains '文本差异'){break}
   Start-Sleep -Milliseconds 250
  }
  if (!$controls.Count){$root.FindAll($tree,$all) | Select-Object -First 12 | ForEach-Object { "$($_.Current.ClassName) $($_.Current.Name)" }}
  "Home buttons=$($controls -join ',')"
- if($controls.Count -ne 13 -or @($controls -eq '时间戳转换').Count -ne 2 -or @($controls -eq 'JSON 工具').Count -ne 2 -or $controls -notcontains '设置'){throw 'Home inventory'}
+ foreach($tool in $tools) {
+  if(@($controls -eq $tool).Count -ne 2 -or $controls -notcontains "收藏$tool"){throw "Home inventory: $tool"}
+ }
+ if($controls -notcontains '设置'){throw 'Missing settings'}
 }
 function Test-DevStatus([string]$label){
  $match=$root.FindAll($tree,$all) | Where-Object { $_.Current.Name -like "*$label*" }|Select-Object -First 1
  if(!$match){throw "Missing $label"}
  "Status $label"
+}
+function Enter-DevText([string]$name,[string]$text) {
+ $field=$root.FindAll($tree,$all) | Where-Object {
+  $_.Current.ControlType -in @([System.Windows.Automation.ControlType]::Edit,[System.Windows.Automation.ControlType]::ComboBox) -and
+  $_.Current.Name.Trim() -eq $name
+ } | Select-Object -First 1
+ if(!$field -and $name -eq '搜索工具和操作') {
+  $field=$root.FindAll($tree,$all) | Where-Object {
+   $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit
+  } | Select-Object -First 1
+ }
+ if(!$field){throw "Missing editable field $name"}
+ $field.SetFocus()
+ Start-Sleep -Milliseconds 150
+ $handle=$root.FindFirst($tree,[System.Windows.Automation.PropertyCondition]::new($ae::ClassNameProperty,'Chrome_WidgetWin_1')).Current.NativeWindowHandle
+ if(!$handle){throw 'WebView2 handle'}
+ foreach($char in $text.ToCharArray()){
+  if(![DevBoxWin]::PostMessage($handle,0x102,[int]$char,1)){throw 'WM_CHAR'}
+ }
+ Start-Sleep -Milliseconds 300
+}
+if ($FullTest) {
+ try {
+  Start-DevWindow
+  Get-DevSize
+  Test-DevHome
+  Save-DevWindow "$ev/home.png"
+  # First named button belongs to the sidebar, second to the home grid or collection.
+  Invoke-DevControl '文本差异' 1
+  Enter-DevText '原文' 'workers = 2'
+  Enter-DevText '对比文本' 'workers = 4'
+  Invoke-DevControl '比较'
+  Test-DevStatus '修改 1'
+  Test-DevStatus '下一处差异'
+  Save-DevWindow "$ev/diff.png"
+  Invoke-DevControl '收藏文本差异'
+  Test-DevStatus '取消收藏文本差异'
+  Invoke-DevControl 'Base64 / URL'
+  Enter-DevText '输入' 'abc'
+  Invoke-DevControl '执行'
+  Test-DevStatus '转换完成'
+  Save-DevWindow "$ev/encoding.png"
+  Test-DevStatus 'YWJj'
+  Invoke-DevControl '哈希 / UUID'
+  Enter-DevText '原文' 'abc'
+  Invoke-DevControl '计算摘要'
+  Test-DevStatus '计算完成'
+  Save-DevWindow "$ev/hash.png"
+  Test-DevStatus '900150983cd24fb0d6963f7d28e17f72'
+  Invoke-DevControl 'UUID v4'
+  Invoke-DevControl '生成 UUID'
+  Test-DevStatus '计算完成'
+  if(!($root.FindAll($tree,$all) | Where-Object {$_.Current.Name -match '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'})){throw 'UUID v4 result'}
+  Invoke-DevControl '正则测试'
+  Enter-DevText '正则表达式' 'id=(\d+)'
+  Enter-DevText '待匹配文本' 'id=12 id=34'
+  Invoke-DevControl '运行匹配'
+  Test-DevStatus '找到 2 项'
+  Test-DevStatus '捕获：34'
+  Save-DevWindow "$ev/regex.png"
+  Invoke-DevControl '文本差异'
+  Test-DevStatus '尚未比较'
+  Invoke-DevControl '最近使用'
+  Test-DevStatus '清空记录'
+  $buttons=@(Get-DevButtons | ForEach-Object { $_.TrimStart('*') })
+  foreach($tool in $tools[2..5]){
+   if(@($buttons -eq $tool).Count -ne 2){throw "Recent missing or duplicated: $tool"}
+  }
+  Save-DevWindow "$ev/recent.png"
+  Close-DevWindow
+  if(((Get-Content -Raw -LiteralPath $config | ConvertFrom-Json).favoriteToolIds -join ',') -ne 'diff'){throw 'Diff favorite missing'}
+  Start-DevWindow
+  Invoke-DevControl '最近使用'
+  Test-DevStatus '本次会话还没有使用记录'
+  Invoke-DevControl '我的收藏'
+  Test-DevStatus '取消收藏文本差异'
+  Save-DevWindow "$ev/favorites.png"
+  Invoke-DevControl '文本差异' 1
+  Test-DevStatus '尚未比较'
+  Invoke-DevControl '比较'
+  Test-DevStatus '无差异'
+  'Six tools present, four new tools exercised, favorites/restart navigation passed; search is covered by frontend unit tests.'
+ } finally { if($proc){Close-DevWindow} }
+ return
 }
 if ($LibraryTest) {
  try {
@@ -196,18 +298,7 @@ try {
  Test-DevHome
  Invoke-DevControl 'JSON 工具'
  "JSON buttons=$((Get-DevButtons) -join ',')"
- $field=Find-DevControl '输入'
- if(!$field){throw 'input not found'}
- $edit=$root.FindAll($tree,$all) |Where-Object {$_.Current.Name -eq '输入' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit}|Select-Object -First 1
- if(!$edit){$root.FindAll($tree,$all) | Where-Object {$_.Current.Name -eq '输入'} | ForEach-Object {$_.Current.ControlType.ProgrammaticName}; throw 'Missing editable field'}
- $edit.SetFocus()
- Start-Sleep -Milliseconds 120
- $handle=$root.FindFirst($tree,[System.Windows.Automation.PropertyCondition]::new($ae::ClassNameProperty,'Chrome_WidgetWin_1')).Current.NativeWindowHandle
- if(!$handle){throw 'WebView2 handle'}
- foreach($char in '[1,2,3]'.ToCharArray()){
-   if(![DevBoxWin]::PostMessage($handle,0x102,[int]$char,1)){throw 'WM_CHAR'}
- }
- Start-Sleep -Milliseconds 360
+ Enter-DevText '输入' '[1,2,3]'
  Invoke-DevControl '格式化'
  Test-DevStatus '格式化完成'
  Save-DevWindow "$ev/native-format.png"

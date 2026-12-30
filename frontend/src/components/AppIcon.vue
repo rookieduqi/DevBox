@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type IconName = 'menu' | 'house' | 'circle' | 'x' | 'braces' | 'clock-3' | 'copy' | 'trash' | 'check' | 'format' | 'minify'
+type IconName = 'menu' | 'house' | 'circle' | 'x' | 'braces' | 'clock-3' | 'binary' | 'fingerprint' | 'regex' | 'diff' | 'copy' | 'trash' | 'check' | 'format' | 'minify'
   | 'history' | 'star' | 'search' | 'settings' | 'sun' | 'moon' | 'shield-check'
   | 'git-compare-arrows' | 'arrow-right-left' | 'chevron-up' | 'chevron-down'
 
@@ -61,6 +61,22 @@ withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 18 })
     <template v-else-if="name === 'braces'">
       <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" />
       <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />
+    </template>
+    <template v-else-if="name === 'binary'">
+      <rect x="14" y="14" width="4" height="6" rx="2" /><rect x="6" y="4" width="4" height="6" rx="2" />
+      <path d="M6 20h4M14 10h4M6 14h2v6M14 4h2v6" />
+    </template>
+    <template v-else-if="name === 'fingerprint'">
+      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+      <path d="M8.5 12a3.5 3.5 0 0 1 7 0c0 5.25-.76 8.06-1.55 10" /><path d="M7 12a5 5 0 0 1 10 0c0 4.76-.39 7.48-1.21 9" />
+      <path d="M5.5 12a6.5 6.5 0 0 1 13 0c0 3.43-.22 6.11-1 8" />
+    </template>
+    <template v-else-if="name === 'regex'">
+      <path d="M17 3v10M12.67 5.5l8.66 5M12.67 10.5l8.66-5" />
+      <path d="M9 17a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-2z" />
+    </template>
+    <template v-else-if="name === 'diff'">
+      <path d="M12 3v14M5 10h14M5 21h14" />
     </template>
     <template v-else-if="name === 'circle' || name === 'clock-3'">
       <circle cx="12" cy="12" r="10" />

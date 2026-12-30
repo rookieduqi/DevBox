@@ -6,7 +6,7 @@ import { toolPages } from './toolPages'
 
 export type Tool = Readonly<Omit<catalog.ToolDescriptor, 'keywords' | 'icon'> & {
   keywords: readonly string[]
-  icon: 'braces' | 'clock-3'
+  icon: 'braces' | 'clock-3' | 'binary' | 'fingerprint' | 'regex' | 'diff'
 }>
 type Entry = Tool & { readonly page: Component }
 export type CatalogState = 'loading' | 'ready' | 'unavailable'
@@ -33,7 +33,9 @@ function availableTools(): Entry[] {
   const entries: Entry[] = []
   for (const tool of snapshot) {
     const page = toolPages.get(tool.id)
-    if (tool.enabled && tool.implemented && tool.supportsM1 && tool.since === 'M1' &&
+    const approvedVersion = tool.since === 'M1' || tool.since === 'V0.1'
+    if (tool.enabled && tool.implemented && approvedVersion &&
+        tool.supportsM1 === (tool.since === 'M1') &&
         tool.route === tool.id && page) {
       entries.push({ ...tool, page })
     }

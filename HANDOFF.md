@@ -1,5 +1,17 @@
 # DevBox 开发交接报告
 
+## 2026-12-29 · 内部验收构建 · 已生成，待负责人验收
+
+负责人明确授权开放当前已经实现的工具并重新打包。本次只把 `encoding`、`hash`、`regex`、`diff` 与原 M1 的 `json`、`timestamp` 一起加入内部验收版；未实现或未来工具仍不显示。任务状态没有因此自动变为已验收，T003 的 G01 补测以及 T004、T006、T007 修订、T008 至 T013 的负责人验收仍保留。
+
+- Go 目录批准的六个已实现工具，前端导航要求目录项 `enabled`、`implemented`、版本（M1/V0.1）、`supportsM1` 一致且存在静态页面。未注册页面、未来版本和不一致目录仍拒绝显示。新增工具图标为 `binary`、`fingerprint`、`regex`、`diff`。
+- [Windows UIA 记录](evidence/20261229-win10-full-internal-r8)使用新生产程序完成首页六工具、文本差异实际比较、Base64 编码、MD5/UUID、正则匹配、收藏和重启回归。搜索路径继续由前端单测覆盖，未把搜索误报为原生实测通过。
+- [收藏/重启回归](evidence/20261230-win10-internal-library)和[配置锁回归](evidence/20261230-win10-internal-lock)也使用同一 SHA-256 程序通过；它们未覆盖文本对比搜索。
+- [内部验收截图](evidence/20261229-win10-full-internal-r8/home.png)及[文本差异截图](evidence/20261229-win10-full-internal-r8/diff.png)可直接查看。新 `DevBox.exe` 为 10,938,880 字节，SHA-256 `339483240EB2156B412BB5A670496CA7D51C02F1C73E6EB15941104AC40FB9FB`。
+- `scripts/verify.ps1` 在入口调整后通过：目录检查、gofmt、Go vet、模块校验、TypeScript 类型检查、Vite 构建、8 个 Go 包测试、20 个前端测试文件 134 项测试和 Wails 生产构建均通过。未修改依赖、全局工具链、用户数据或历史证据，未提交/推送本轮变更。
+
+当前构建只用于负责人内部验收，不代表 M1/G01 或任何 T010-T013 的正式验收结论。
+
 ## 2026-12-29 · P06/T013 文本差异比较 · 待验收
 
 按负责人“先实现功能，后面统一验收”的安排，本轮仅完成 T013 开发和工程验证。正式目录 `diff` 为 `V0.1 / implemented:true / enabled:false`。T010 至 T013 均未开放，正式工具仍只有 JSON 和时间戳。未执行 G01 或 T014，T003 保留 G01 补测，其他待验收项状态不变。

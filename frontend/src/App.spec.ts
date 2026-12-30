@@ -61,12 +61,14 @@ describe('T003 workspace shell', () => {
     await nextTick()
   }
 
-  it('shows both implemented M1 tools and the named home control', () => {
+  it('shows all six tools and the named home control', () => {
     expect(workspace().getAttribute('aria-label')).toBe('DevBox 工作区')
-    expect(wrapper.findAll('.home-tool').map(item => item.attributes('aria-label'))).toEqual(['JSON 工具', '时间戳转换'])
+    const names = ['JSON 工具', '时间戳转换', 'Base64 / URL', '哈希 / UUID', '正则测试', '文本差异']
+    expect(wrapper.findAll('.home-tool').map(item => item.attributes('aria-label'))).toEqual(names)
     expect(wrapper.findAll('.collection-link').map(el => el.text())).toEqual(['我的收藏', '最近使用'])
     expect(element('.settings-link').getAttribute('aria-label')).toBe('设置')
-    expect(wrapper.findAll('.sidebar-nav button')).toHaveLength(5)
+    expect(wrapper.findAll('.sidebar-nav button').map(item => item.attributes('aria-label')))
+      .toEqual(['首页', '我的收藏', '最近使用', ...names])
     expect(home().getAttribute('aria-current')).toBe('page')
     expect(home().getAttribute('aria-label')).toBe('首页')
     expect(home().title).toBe('首页')
@@ -148,10 +150,7 @@ describe('T003 workspace shell', () => {
     expect(document.activeElement).toBe(toggle())
     extra.remove()
     element('.settings-link').remove()
-    element('.nav-item[aria-label="时间戳转换"]').remove()
-    element('.nav-item[aria-label="JSON 工具"]').remove()
-    wrapper.findAll('.collection-link').forEach(item => item.element.remove())
-    home().remove()
+    wrapper.findAll('.sidebar-nav button').forEach(item => item.element.remove())
     expect(await press('Tab')).toBe(true)
     expect(document.activeElement).toBe(toggle())
   })

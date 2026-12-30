@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -36,8 +35,11 @@ type ToolDescriptor struct {
 // Load builds a fresh snapshot on each call, including nested keyword slices.
 func Load() ([]ToolDescriptor, error) { return Parse(source) }
 
-// Product policy, independent of display metadata. Only the Go validator defines this set.
-var m1IDs = [...]string{"json", "timestamp"}
+// Approval for internal validation does not change the original M1 subset.
+var approvedSince = map[string]string{
+	"json": "M1", "timestamp": "M1",
+	"encoding": "V0.1", "hash": "V0.1", "regex": "V0.1", "diff": "V0.1",
+}
 
 var (
 	identifier = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
@@ -130,7 +132,7 @@ func Parse(data []byte) ([]ToolDescriptor, error) {
 			}
 		}
 		switch t.Icon {
-		case "braces", "clock-3":
+		case "braces", "clock-3", "binary", "fingerprint", "regex", "diff":
 		default:
 			return nil, fmt.Errorf("unknown icon at tool %d", i)
 		}
@@ -140,21 +142,25 @@ func Parse(data []byte) ([]ToolDescriptor, error) {
 			return nil, fmt.Errorf("unknown version at tool %d", i)
 		}
 		t.SupportsM1 = t.Since == "M1"
-		if t.Enabled != t.SupportsM1 || t.SupportsM1 != approved(t.ID) {
-			return nil, fmt.Errorf("outside approved M1 scope at tool %d", i)
+		if _, approved := approvedSince[t.ID]; approved {
+			if !t.Ready() {
+				return nil, fmt.Errorf("invalid approved tool at index %d", i)
+			}
+		} else if t.Enabled || t.SupportsM1 {
+			return nil, fmt.Errorf("outside approved scope at tool %d", i)
 		}
 	}
-	for _, id := range m1IDs {
+	for id := range approvedSince {
 		if !seen[id] {
-			return nil, errors.New("incomplete M1 catalog")
+			return nil, errors.New("incomplete approved catalog")
 		}
 	}
 	return tools, nil
 }
 
-func approved(id string) bool { return slices.Contains(m1IDs[:], id) }
-
 // Ready covers metadata only. An operation also needs a registered implementation.
 func (t ToolDescriptor) Ready() bool {
-	return approved(t.ID) && t.Enabled && t.SupportsM1 && t.Since == "M1" && t.Implemented
+	since, approved := approvedSince[t.ID]
+	return approved && t.Since == since && t.SupportsM1 == (since == "M1") &&
+		t.Route == t.ID && t.Enabled && t.Implemented
 }

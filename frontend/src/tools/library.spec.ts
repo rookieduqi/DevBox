@@ -1,13 +1,19 @@
 import { mount, flushPromises } from '@vue/test-utils'
+import { defineComponent, h, type Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.vue'
 import { toolCatalog } from '../generated/toolCatalog'
+
+const { pages } = vi.hoisted(() => ({ pages: new Map<string, Component>() }))
+vi.mock('./toolPages', () => ({ toolPages: pages }))
 
 describe('TC-006 workspace', () => {
   const read = vi.fn<() => Promise<string[]>>()
   const write = vi.fn<(id: string, selected: boolean) => Promise<string[]>>()
   let wrapper: ReturnType<typeof mount<typeof App>>
   beforeEach(() => {
+    pages.clear()
+    for (const tool of toolCatalog) pages.set(tool.id, defineComponent({ setup: () => () => h('h1', tool.name) }))
     read.mockReset().mockResolvedValue([])
     write.mockReset()
     vi.stubGlobal('matchMedia', () => ({matches:false}))
@@ -30,12 +36,40 @@ describe('TC-006 workspace', () => {
     await wrapper.get('button[aria-label="'+label+'"]').trigger('click')
     await flushPromises()
   }
-  it('rejects unknown, disabled or absent tools from every collection',async () => {
-    read.mockResolvedValue(['unknown','diff','json'])
+  const cards = () => wrapper.findAll('.home-tool').map(button => button.attributes('aria-label'))
+  it('restores the six known favorites without exposing unknown IDs', async () => {
+    read.mockResolvedValue(['unknown', 'diff', 'regex', 'hash', 'encoding', 'timestamp', 'json'])
     await start()
     await press('我的收藏')
-    expect(wrapper.findAll('.home-tool').map(b=>b.text())).toHaveLength(1)
-    expect(wrapper.get('.home-tool').attributes('aria-label')).toBe('JSON 工具')
+    expect(cards()).toEqual(['文本差异', '正则测试', '哈希 / UUID', 'Base64 / URL', '时间戳转换', 'JSON 工具'])
+  })
+  it('opens text comparison from search, favorites and deduplicated recent tools', async () => {
+    await start()
+    await wrapper.get('.search-launch').trigger('click')
+    const input = wrapper.get('input[role=combobox]')
+    await input.setValue('文本对比')
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.get('main h1').text()).toBe('文本差异')
+    write.mockResolvedValueOnce(['diff'])
+    await press('收藏文本差异')
+    expect(write).toHaveBeenCalledWith('diff', true)
+    await press('我的收藏')
+    expect(cards()).toEqual(['文本差异'])
+    await wrapper.get('.home-tool').trigger('click')
+    expect(wrapper.get('main h1').text()).toBe('文本差异')
+    await press('正则测试')
+    await press('最近使用')
+    expect(cards()).toEqual(['正则测试', '文本差异'])
+    await wrapper.get('.home-tool[aria-label="文本差异"]').trigger('click')
+    expect(wrapper.get('main h1').text()).toBe('文本差异')
+    await press('最近使用')
+    expect(cards()).toEqual(['文本差异', '正则测试'])
+    await wrapper.get('main .text-action').trigger('click')
+    expect(cards()).toEqual([])
+    await press('我的收藏')
+    expect(cards()).toEqual(['文本差异'])
   })
   it('keeps confirmed state across duplicate clicks, failures and retries',async () => {
     await start()
@@ -75,18 +109,22 @@ describe('TC-006 workspace', () => {
     await flushPromises()
     const input=wrapper.get('input[role=combobox]')
     expect(document.activeElement).toBe(input.element)
-    for (const [search,name] of [['FoRmAtTeR','JSON 工具'],['毫秒','时间戳转换'],['校验','JSON 工具']]) {
+    for (const [search,name] of [
+      ['FoRmAtTeR','JSON 工具'], ['毫秒','时间戳转换'], ['校验','JSON 工具'],
+      ['解码','Base64 / URL'], ['UUID','哈希 / UUID'], ['regex','正则测试'],
+      ['Diff','文本差异'], ['文本差异','文本差异'],
+    ]) {
       await input.setValue(search)
       expect(wrapper.findAll('[role=option]')).toHaveLength(1)
       expect(wrapper.get('[role=option]').text()).toContain(name)
     }
-    for (const search of ['UUID', 'Diff', '文本差异']) {
+    for (const search of ['Excel', 'unknown']) {
       await input.setValue(search)
       await input.trigger('keydown', { key: 'Enter' })
       expect(wrapper.text()).toContain('没有匹配')
     }
     await input.setValue('')
-    expect(wrapper.findAll('[role=option]')).toHaveLength(3)
+    expect(wrapper.findAll('[role=option]')).toHaveLength(toolCatalog.length + 1)
     await input.trigger('keydown',{key:'Enter',isComposing:true})
     expect(wrapper.find('dialog').exists()).toBe(true)
     await input.trigger('keydown',{key:'Escape'})

@@ -1,6 +1,6 @@
 # DevBox 任务看板
 
-当前功能进度为 **P06/T013 文本差异，待验收**。2026-12-29 负责人在确认下一项功能为文本差异后指示继续。沿用先开发、后统一验收的安排，T013 已完成开发和[工程测试](../evidence/20261229-win10-t013/TC-013/steps.md)，正式入口保持禁用。T014 未开始。
+当前功能进度为 **P06/T013 文本差异，待验收**。负责人随后明确授权将当前已实现的六项工具开放为内部验收构建；这不等同负责人验收，不改变任务状态或 G01 前置门槛。T013 已完成开发和[工程测试](../evidence/20261229-win10-t013/TC-013/steps.md)，并在[内部验收构建](../evidence/20261229-win10-full-internal-r8)中实测。T014 未开始。
 
 **上轮 T012 复查**　2026-12-29 补齐 [TC-006 历史记录](../evidence/20261225-win10-t006/TC-006/steps.md)，完成[现有版本复测及归档](../evidence/20261229-win10-recheck/TC-006/steps.md)。G01 未执行，验收口径和原依赖不变。
 
@@ -24,7 +24,7 @@
 
 基线文档：[PROJECT.md](PROJECT.md) · [PRD.md](PRD.md) · [ROADMAP.md](ROADMAP.md) · [UI_DESIGN.md](UI_DESIGN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [TECH_STACK.md](TECH_STACK.md) · [API_CONTRACT.md](API_CONTRACT.md) · [TECH_RISKS.md](TECH_RISKS.md)。P04 交付：[TEST_PLAN.md](TEST_PLAN.md) · [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md) · [BOOTSTRAP_PLAN.md](BOOTSTRAP_PLAN.md)。
 
-里程碑约束：M1 只展示并启用 JSON 和时间戳；首次启动最近使用为空。M1 必须通过 G01 人工验收后，才可开发或展示 M2/V0.1 工具。任务依赖满足不代表获得执行授权；只有负责人明确指令后才能进入对应任务。
+里程碑约束：正式 M1 只展示并启用 JSON 和时间戳；本次仅依据负责人明确指令生成包含所有已实现工具的内部验收构建，不改变 M1/G01 的正式边界。首次启动最近使用为空。M1 必须通过 G01 人工验收后，才可形成正式 M2/V0.1 结论。任务依赖满足不代表获得执行授权；只有负责人明确指令后才能进入对应任务。
 
 | 编号 | 任务 | 依赖 | 验收摘要 | 状态 |
 |---|---|---|---|---|

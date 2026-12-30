@@ -2,8 +2,38 @@ package main
 
 import (
 	"DevBox/internal/settings"
+	"slices"
 	"testing"
 )
+
+func TestApprovedToolFavoritesAfterRestart(t *testing.T) {
+	dir := t.TempDir()
+	for _, key := range []string{"AppData", "XDG_CONFIG_HOME", "HOME"} {
+		t.Setenv(key, dir)
+	}
+	want := []string{"json", "timestamp", "encoding", "hash", "regex", "diff"}
+	t.Run("save", func(t *testing.T) {
+		app := NewApp()
+		app.startup(t.Context())
+		defer app.shutdown(t.Context())
+		selected := true
+		for i, id := range want {
+			ids, err := app.SetFavorite(id, &selected)
+			if err != nil || !slices.Equal(ids, want[:i+1]) {
+				t.Fatalf("save favorite %s: %v, %v", id, ids, err)
+			}
+		}
+		if _, err := app.SetFavorite("future", &selected); err != settings.ErrInvalid {
+			t.Fatal("unexpected tool accepted")
+		}
+	})
+	app := NewApp()
+	app.startup(t.Context())
+	defer app.shutdown(t.Context())
+	if ids, err := app.GetFavoriteToolIds(); err != nil || !slices.Equal(ids, want) {
+		t.Fatalf("reload favorites: %v, %v", ids, err)
+	}
+}
 
 func TestFavoriteBindingsRejectUnavailableToolsAndNullState(t *testing.T) {
 	app := NewApp()

@@ -14,6 +14,7 @@ vi.mock('./toolPages', () => ({ toolPages: pages }))
 
 const production = await vi.importActual<typeof import('../generated/toolCatalog')>('../generated/toolCatalog')
 const load = vi.fn<() => Promise<unknown>>()
+const favorites = vi.fn<() => Promise<string[]>>()
 const sample = (overrides: Partial<Tool> = {}): Tool => ({
   ...production.toolCatalog[0], name: 'TC005 示例甲', implemented: true, ...overrides,
 })
@@ -30,7 +31,8 @@ describe('TC-005 in-memory navigation with a simulated Wails catalog', () => {
   beforeEach(() => {
     narrow = false
     vi.stubGlobal('matchMedia', () => ({ matches: narrow }))
-    vi.stubGlobal('go', { main: { App: { GetToolCatalog: load, GetFavoriteToolIds: async () => [],
+    favorites.mockReset().mockResolvedValue([])
+    vi.stubGlobal('go', { main: { App: { GetToolCatalog: load, GetFavoriteToolIds: favorites,
       GetSettings: async () => ({ status: 'succeeded', value: { theme: 'light', sidebarCollapsed: false } }),
     } } })
     load.mockReset().mockImplementation(async () => structuredClone(snapshot))
@@ -68,14 +70,14 @@ describe('TC-005 in-memory navigation with a simulated Wails catalog', () => {
     await nextTick()
   }
 
-  it('maps both M1 pages in production and fails closed when their pages are absent', async () => {
+  it('maps exactly the internal acceptance scope and fails closed when pages are absent', async () => {
     const realPages = await vi.importActual<typeof import('./toolPages')>('./toolPages')
     expect([...realPages.toolPages.keys()]).toEqual(['json', 'timestamp', 'encoding', 'hash', 'regex', 'diff'])
     expect(production.toolCatalog.map(t => [t.id, t.enabled, t.supportsM1, t.implemented]))
       .toEqual([
         ['json', true, true, true], ['timestamp', true, true, true],
-        ['encoding', false, false, true], ['hash', false, false, true],
-        ['regex', false, false, true], ['diff', false, false, true],
+        ['encoding', true, false, true], ['hash', true, false, true],
+        ['regex', true, false, true], ['diff', true, false, true],
       ])
     await start(...production.toolCatalog)
     expect(nav()).toEqual(['首页'])
@@ -89,12 +91,33 @@ describe('TC-005 in-memory navigation with a simulated Wails catalog', () => {
     }
   })
 
-  it('blocks disabled V0.1 tools including diff even when all static pages are registered', async () => {
+  it('opens all six real pages from home and the sidebar with matching labels', async () => {
+    // Use a stable page shell here; real CodeMirror lifecycles are covered by each tool suite.
+    for (const tool of production.toolCatalog) pages.set(tool.id, defineComponent({ setup: () => () => h('h1', tool.name) }))
+    await start(...production.toolCatalog)
+    expect(entries()).toEqual(production.toolCatalog.map(tool => tool.name))
+    expect(nav()).toEqual(['首页', ...entries()])
+    for (const tool of production.toolCatalog) {
+      await wrapper.get('.home-tool[aria-label="' + tool.name + '"]').trigger('click')
+      expectLocation(tool.name)
+      expect(wrapper.get('main h1').text()).toBe(tool.name)
+      await route('home')
+      await wrapper.get('.sidebar-nav button[aria-label="' + tool.name + '"]').trigger('click')
+      expectLocation(tool.name)
+      expect(wrapper.get('main h1').text()).toBe(tool.name)
+      await route('home')
+    }
+  })
+
+  it('blocks disabled V0.1 tools even when the static pages and saved favorites exist', async () => {
     const realPages = await vi.importActual<typeof import('./toolPages')>('./toolPages')
     for (const [id, component] of realPages.toolPages) pages.set(id, component)
-    await start(...production.toolCatalog)
+    favorites.mockResolvedValue(['diff', 'encoding', 'json'])
+    await start(...production.toolCatalog.map(tool => ({ ...tool, enabled: tool.supportsM1 })))
     expect(entries()).toEqual(['JSON 工具', '时间戳转换'])
     expect(nav()).toEqual(['首页', 'JSON 工具', '时间戳转换'])
+    await wrapper.get('button[aria-label="我的收藏"]').trigger('click')
+    expect(entries()).toEqual(['JSON 工具'])
     for (const id of ['encoding', 'hash', 'regex', 'diff']) {
       await route(id)
       expectLocation('首页')
@@ -155,8 +178,9 @@ describe('TC-005 in-memory navigation with a simulated Wails catalog', () => {
   it.each([
     ['disabled', { enabled: false }],
     ['not implemented', { implemented: false }],
-    ['outside M1', { supportsM1: false }],
-    ['future release', { since: 'V0.1' }],
+    ['inconsistent M1 flag', { supportsM1: false }],
+    ['inconsistent version', { since: 'V0.1' }],
+    ['future release', { since: 'V0.2', supportsM1: false }],
     ['noncanonical route', { route: '../json' }],
     ['missing page', {}],
   ] as const)('blocks %s in menus and when navigating directly', async (reason, change) => {

@@ -47,7 +47,7 @@ export const toolCatalog = [
     "englishAlias": "Base64 URL Codec",
     "category": "data",
     "categoryName": "数据处理",
-    "icon": "braces",
+    "icon": "binary",
     "keywords": [
       "Base64",
       "URL",
@@ -56,7 +56,7 @@ export const toolCatalog = [
     ],
     "route": "encoding",
     "since": "V0.1",
-    "enabled": false,
+    "enabled": true,
     "implemented": true,
     "supportsM1": false,
     "description": "在文本与 Base64 或 URL 组件编码之间转换。"
@@ -67,7 +67,7 @@ export const toolCatalog = [
     "englishAlias": "Hash UUID",
     "category": "data",
     "categoryName": "数据处理",
-    "icon": "braces",
+    "icon": "fingerprint",
     "keywords": [
       "MD5",
       "SHA-256",
@@ -76,7 +76,7 @@ export const toolCatalog = [
     ],
     "route": "hash",
     "since": "V0.1",
-    "enabled": false,
+    "enabled": true,
     "implemented": true,
     "supportsM1": false,
     "description": "计算 MD5 或 SHA-256 摘要，生成 UUID v4。"
@@ -87,16 +87,17 @@ export const toolCatalog = [
     "englishAlias": "Regular Expression",
     "category": "data",
     "categoryName": "数据处理",
-    "icon": "braces",
+    "icon": "regex",
     "keywords": [
       "正则",
       "RegExp",
+      "regex",
       "匹配",
       "ECMAScript"
     ],
     "route": "regex",
     "since": "V0.1",
-    "enabled": false,
+    "enabled": true,
     "implemented": true,
     "supportsM1": false,
     "description": "使用 ECMAScript 正则表达式匹配文本。"
@@ -107,9 +108,10 @@ export const toolCatalog = [
     "englishAlias": "Text Diff",
     "category": "data",
     "categoryName": "数据处理",
-    "icon": "braces",
+    "icon": "diff",
     "keywords": [
       "Diff",
+      "文本对比",
       "比较",
       "对比",
       "差异",
@@ -117,7 +119,7 @@ export const toolCatalog = [
     ],
     "route": "diff",
     "since": "V0.1",
-    "enabled": false,
+    "enabled": true,
     "implemented": true,
     "supportsM1": false,
     "description": "逐行比较两份文本，标出增删、修改和换行差异。"
